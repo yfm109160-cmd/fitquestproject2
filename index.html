@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitQuest · 微冒险</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            green: '#059669',
+                            gold: '#D97706',
+                            blue: '#0EA5E9',
+                            pink: '#E11D48',
+                            purple: '#7C3AED',
+                            warm: '#FFFBEB'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes pulse-dot {
+            0%, 80%, 100% { 
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% { 
+                transform: scale(1.2);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes confetti {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        
+        @keyframes pulse-border {
+            0%, 100% { border-color: #059669; }
+            50% { border-color: #D97706; }
+        }
+        
+        .loading-dot {
+            animation: pulse-dot 1.4s infinite ease-in-out both;
+        }
+        
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            animation: confetti 3s ease-out forwards;
+            z-index: 1000;
+        }
+        
+        .pulse-border {
+            animation: pulse-border 2s infinite;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.2s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .scale-active {
+            transition: transform 0.1s ease;
+        }
+        
+        .scale-active:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="bg-warm min-h-screen flex justify-center">
+    <div class="w-full max-w-[480px] relative">
+        <!-- Loading Screen -->
+        <div id="loading" class="fixed inset-0 bg-gradient-to-br from-primary-green to-primary-gold flex items-center justify-center z-50">
+            <div class="flex space-x-2">
+                <div class="w-4 h-4 bg-white rounded-full loading-dot"></div>
+                <div class="w-4 h-4 bg-white rounded-full loading-dot" style="animation-delay: 0.2s"></div>
+                <div class="w-4 h-4 bg-white rounded-full loading-dot" style="animation-delay: 0.4s"></div>
+            </div>
+        </div>
+
+        <!-- Onboarding Flow -->
+        <div id="onboarding" class="min-h-screen bg-warm px-4 py-8 hidden">
+            <!-- Step 1: Welcome -->
+            <div id="onboarding-step1" class="flex flex-col items-center justify-center min-h-[calc(100vh-4rem)]">
+                <h1 class="text-3xl font-bold text-gray-800 mb-4 text-center">你的微冒险，从这里开始</h1>
+                <p class="text-lg text-gray-600 mb-8 text-center">每天5分钟，也是一场冒险</p>
+                <button id="start-btn" class="bg-gradient-to-r from-primary-green to-primary-gold text-white px-8 py-4 rounded-2xl text-lg font-semibold scale-active shadow-md">
+                    开始
+                </button>
+            </div>
+
+            <!-- Step 2: Nickname -->
+            <div id="onboarding-step2" class="hidden">
+                <div class="max-w-sm mx-auto">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">设置你的冒险昵称</h2>
+                    <input 
+                        type="text" 
+                        id="nickname-input"
+                        maxlength="8"
+                        class="w-full p-4 border-2 border-gray-300 rounded-2xl text-lg mb-4 focus:border-primary-green focus:outline-none"
+                        placeholder="输入昵称(2-8字符)"
+                    >
+                    <p id="nickname-hint" class="text-sm text-gray-500 mb-6 hidden">昵称需要2-8个字符</p>
+                    <button 
+                        id="nickname-btn"
+                        class="w-full bg-gray-300 text-white px-6 py-4 rounded-2xl text-lg font-semibold cursor-not-allowed"
+                        disabled
+                    >
+                        继续
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3: Class Selection -->
+            <div id="onboarding-step3" class="hidden">
+                <div class="max-w-sm mx-auto">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">选择你的冒险职业</h2>
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="class-card p-4 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-primary-green transition-colors" data-class="warrior">
+                            <div class="text-4xl text-center mb-2">⚔️</div>
+                            <div class="text-center font-semibold">战士</div>
+                            <div class="text-xs text-gray-600 text-center">力量训练 EXP+20%</div>
+                        </div>
+                        <div class="class-card p-4 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-primary-green transition-colors" data-class="ranger">
+                            <div class="text-4xl text-center mb-2">🏹</div>
+                            <div class="text-center font-semibold">游侠</div>
+                            <div class="text-xs text-gray-600 text-center">跑步有氧 EXP+20%</div>
+                        </div>
+                        <div class="class-card p-4 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-primary-green transition-colors" data-class="mage">
+                            <div class="text-4xl text-center mb-2">🔮</div>
+                            <div class="text-center font-semibold">法师</div>
+                            <div class="text-xs text-gray-600 text-center">瑜伽拉伸 EXP+20%</div>
+                        </div>
+                        <div class="class-card p-4 border-2 border-gray-200 rounded-2xl cursor-pointer hover:border-primary-green transition-colors" data-class="paladin">
+                            <div class="text-4xl text-center mb-2">🛡️</div>
+                            <div class="text-center font-semibold">圣骑士</div>
+                            <div class="text-xs text-gray-600 text-center">均衡型，无加成</div>
+                        </div>
+                    </div>
+                    <button 
+                        id="class-btn"
+                        class="w-full bg-gray-300 text-white px-6 py-4 rounded-2xl text-lg font-semibold cursor-not-allowed"
+                        disabled
+                    >
+                        继续
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 4: Goal Selection -->
+            <div id="onboarding-step4" class="hidden">
+                <div class="max-w-sm mx-auto">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">选择运动目标</h2>
+                    <div class="space-y-3 mb-6">
+                        <div class="goal-option p-4 border-2 border-gray-200 rounded-2xl cursor-pointer">减脂</div>
+                        <div class="goal-option p-4 border-2 border-gray-200 rounded-2xl cursor-pointer">增肌</div>
+                        <div class="goal-option p-4 border-2 border-gray-200 rounded-2xl cursor-pointer">提升体能</div>
+                        <div class="goal-option p-4 border-2 border-gray-200 rounded-2xl cursor-pointer">备战体测</div>
+                        <div class="goal-option p-4 border-2 border-gray-200 rounded-2xl cursor-pointer">保持健康</div>
+                    </div>
+                    <button 
+                        id="goal-btn"
+                        class="w-full bg-gray-300 text-white px-6 py-4 rounded-2xl text-lg font-semibold cursor-not-allowed"
+                        disabled
+                    >
+                        完成设置
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main App -->
+        <div id="main-app" class="hidden min-h-screen bg-warm">
+            <!-- Page Content -->
+            <div class="pb-20">
+                <!-- Home Page -->
+                <div id="page-home" class="px-4 py-6">
+                    <!-- Character Card -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="text-2xl">⚔️</div>
+                                <div>
+                                    <div class="font-bold text-lg">冒险者</div>
+                                    <div class="text-sm text-gray-600">初心冒险者</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xl font-bold text-primary-green">Lv.1</div>
+                                <div class="text-sm text-gray-600 flex items-center">🔥×0天</div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <div class="flex justify-between text-sm text-gray-600 mb-1">
+                                <span>经验值</span>
+                                <span>0/130</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3">
+                                <div class="bg-gradient-to-r from-primary-green to-primary-gold h-3 rounded-full w-0 transition-all duration-500"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Weekly Overview -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md mb-6">
+                        <h3 class="font-bold text-lg mb-4">本周打卡</h3>
+                        <div class="flex justify-between items-center">
+                            <div class="text-center">
+                                <div class="w-8 h-8 border-2 border-gray-300 rounded-full mb-1 flex items-center justify-center text-xs">一</div>
+                                <div class="text-xs text-gray-600">一</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="w-8 h-8 border-2 border-gray-300 rounded-full mb-1 flex items-center justify-center text-xs">二</div>
+                                <div class="text-xs text-gray-600">二</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="w-8 h-8 border-2 border-gray-300 rounded-full mb-1 flex items-center justify-center text-xs">三</div>
+                                <div class="text-xs text-gray-600">三</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="w-8 h-8 border-2 border-gray-300 rounded-full mb-1 flex items-center justify-center text-xs">四</div>
+                                <div class="text-xs text-gray-600">四</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="w-8 h-8 border-2 border-gray-300 rounded-full mb-1 flex items-center justify-center text-xs">五</div>
+                                <div class="text-xs text-gray-600">五</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="w-8 h-8 border-2 border-gray-300 rounded-full mb-1 flex items-center justify-center text-xs">六</div>
+                                <div class="text-xs text-gray-600">六</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="w-8 h-8 border-2 border-gray-300 rounded-full mb-1 flex items-center justify-center text-xs">日</div>
+                                <div class="text-xs text-gray-600">日</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Check-in Button -->
+                    <button id="checkin-btn" class="w-full bg-gradient-to-r from-primary-green to-primary-gold text-white py-6 rounded-2xl text-xl font-bold scale-active shadow-md pulse-border">
+                        开始今日冒险 ⚡
+                    </button>
+                </div>
+
+                <!-- Other Pages (Placeholder) -->
+                <div id="page-training" class="px-4 py-6 hidden">
+                    <div class="text-center text-gray-500 mt-20">
+                        <div class="text-6xl mb-4">⚔️</div>
+                        <div class="text-xl">训练页面</div>
+                        <div class="text-sm">即将开放</div>
+                    </div>
+                </div>
+
+                <div id="page-achievements" class="px-4 py-6 hidden">
+                    <div class="text-center text-gray-500 mt-20">
+                        <div class="text-6xl mb-4">🏆</div>
+                        <div class="text-xl">成就页面</div>
+                        <div class="text-sm">即将开放</div>
+                    </div>
+                </div>
+
+                <div id="page-community" class="px-4 py-6 hidden">
+                    <div class="text-center text-gray-500 mt-20">
+                        <div class="text-6xl mb-4">👥</div>
+                        <div class="text-xl">广场页面</div>
+                        <div class="text-sm">即将开放</div>
+                    </div>
+                </div>
+
+                <div id="page-profile" class="px-4 py-6 hidden">
+                    <div class="text-center text-gray-500 mt-20">
+                        <div class="text-6xl mb-4">👤</div>
+                        <div class="text-xl">我的页面</div>
+                        <div class="text-sm">即将开放</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="fixed bottom-0 left-1/2 transform -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-gray-200">
+                <div class="flex items-center justify-around py-3">
+                    <button class="tab-btn flex flex-col items-center space-y-1 px-4 py-2" data-tab="home">
+                        <div class="text-2xl">🏠</div>
+                        <div class="text-xs">首页</div>
+                    </button>
+                    <button class="tab-btn flex flex-col items-center space-y-1 px-4 py-2" data-tab="training">
+                        <div class="text-2xl">⚔️</div>
+                        <div class="text-xs">训练</div>
+                    </button>
+                    <button class="tab-btn flex flex-col items-center space-y-1 px-4 py-2" data-tab="achievements">
+                        <div class="text-2xl">🏆</div>
+                        <div class="text-xs">成就</div>
+                    </button>
+                    <button class="tab-btn flex flex-col items-center space-y-1 px-4 py-2" data-tab="community">
+                        <div class="text-2xl">👥</div>
+                        <div class="text-xs">广场</div>
+                    </button>
+                    <button class="tab-btn flex flex-col items-center space-y-1 px-4 py-2" data-tab="profile">
+                        <div class="text-2xl">👤</div>
+                        <div class="text-xs">我的</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Check-in Modal -->
+        <div id="checkin-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40 hidden">
+            <div class="bg-white rounded-2xl p-6 mx-4 w-full max-w-md max-h-[90vh] overflow-y-auto">
+                <!-- Step 1: Mode Selection -->
+                <div id="checkin-step1" class="">
+                    <h3 class="text-xl font-bold text-center mb-6">选择冒险模式</h3>
+                    <div class="space-y-4">
+                        <button class="w-full p-4 border-2 border-gray-200 rounded-2xl hover:border-primary-green transition-colors" id="mode-micro">
+                            <div class="text-2xl mb-2">⚡</div>
+                            <div class="font-semibold">微运动</div>
+                            <div class="text-sm text-gray-600">5分钟快速挑战</div>
+                        </button>
+                        <button class="w-full p-4 border-2 border-gray-200 rounded-2xl hover:border-primary-green transition-colors" id="mode-formal">
+                            <div class="text-2xl mb-2">🏋️</div>
+                            <div class="font-semibold">正式训练</div>
+                            <div class="text-sm text-gray-600">自由记录，最低15分钟</div>
+                        </button>
+                    </div>
+                    <button class="w-full mt-4 bg-gray-200 text-gray-600 py-3 rounded-2xl" id="close-modal">取消</button>
+                </div>
+
+                <!-- Micro Workout Steps -->
+                <div id="micro-workout" class="hidden">
+                    <!-- Step 2: Exercise List -->
+                    <div id="micro-step2" class="hidden">
+                        <h3 class="text-xl font-bold text-center mb-4">今日微运动挑战</h3>
+                        <div id="exercise-list" class="mb-6">
+                            <!-- Exercise list will be populated by JS -->
+                        </div>
+                        <div class="flex space-x-3">
+                            <button class="flex-1 bg-gray-200 text-gray-600 py-3 rounded-2xl" id="back-to-mode">返回</button>
+                            <button class="flex-1 bg-gradient-to-r from-primary-green to-primary-gold text-white py-3 rounded-2xl" id="start-timer">开始</button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Timer -->
+                    <div id="micro-step3" class="hidden text-center">
+                        <div class="mb-8">
+                            <div class="text-6xl font-bold text-primary-green mb-2" id="timer-display">300</div>
+                            <div class="text-lg text-gray-600">秒</div>
+                        </div>
+                        <div class="mb-6">
+                            <div class="w-32 h-32 border-8 border-primary-green rounded-full mx-auto flex items-center justify-center">
+                                <div class="text-2xl" id="current-exercise">开始！</div>
+                            </div>
+                        </div>
+                        <button class="w-full bg-gradient-to-r from-primary-green to-primary-gold text-white py-3 rounded-2xl" id="finish-micro">完成挑战</button>
+                    </div>
+                </div>
+
+                <!-- Formal Workout -->
+                <div id="formal-workout" class="hidden">
+                    <h3 class="text-xl font-bold text-center mb-6">记录你的训练</h3>
+                    
+                    <!-- Sport Type Selection -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-3">运动类型</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button class="sport-type p-3 border-2 border-gray-200 rounded-lg text-center" data-sport="跑步">🏃‍♂️<br>跑步</button>
+                            <button class="sport-type p-3 border-2 border-gray-200 rounded-lg text-center" data-sport="力量">🏋️‍♂️<br>力量</button>
+                            <button class="sport-type p-3 border-2 border-gray-200 rounded-lg text-center" data-sport="瑜伽">🧘‍♀️<br>瑜伽</button>
+                            <button class="sport-type p-3 border-2 border-gray-200 rounded-lg text-center" data-sport="球类">🏀<br>球类</button>
+                            <button class="sport-type p-3 border-2 border-gray-200 rounded-lg text-center" data-sport="游泳">🏊‍♂️<br>游泳</button>
+                            <button class="sport-type p-3 border-2 border-gray-200 rounded-lg text-center" data-sport="骑行">🚴‍♂️<br>骑行</button>
+                            <button class="sport-type p-3 border-2 border-gray-200 rounded-lg text-center" data-sport="其他">💪<br>其他</button>
+                        </div>
+                    </div>
+
+                    <!-- Duration Slider -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-3">
+                            运动时长: <span id="duration-value">30</span> 分钟
+                        </label>
+                        <input type="range" id="duration-slider" min="15" max="120" step="5" value="30" class="w-full">
+                    </div>
+
+                    <!-- Notes -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-3">运动感受 (可选)</label>
+                        <textarea id="workout-notes" class="w-full p-3 border-2 border-gray-200 rounded-lg" rows="3" placeholder="记录今日运动的感受..."></textarea>
+                    </div>
+
+                    <div class="flex space-x-3">
+                        <button class="flex-1 bg-gray-200 text-gray-600 py-3 rounded-2xl" id="back-to-mode2">返回</button>
+                        <button class="flex-1 bg-gradient-to-r from-primary-green to-primary-gold text-white py-3 rounded-2xl" id="complete-formal">完成打卡</button>
+                    </div>
+                </div>
+
+                <!-- Settlement -->
+                <div id="settlement" class="hidden">
+                    <h3 class="text-2xl font-bold text-center mb-6">冒险完成！🎉</h3>
+                    <div class="text-center mb-6">
+                        <div class="text-lg mb-2">基础EXP: <span id="base-exp">0</span></div>
+                        <div class="text-lg mb-2">连击加成: <span id="streak-bonus">0</span></div>
+                        <div class="text-lg mb-2">职业加成: <span id="class-bonus">0</span></div>
+                        <div class="text-xl font-bold text-primary-green">总计: <span id="total-exp">0</span> EXP</div>
+                    </div>
+                    <button class="w-full bg-gradient-to-r from-primary-blue to-primary-purple text-white py-3 rounded-2xl mb-3" id="claim-chest">
+                        领取宝箱 🎁
+                    </button>
+                    <button class="w-full bg-gray-200 text-gray-600 py-3 rounded-2xl" id="close-settlement">关闭</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-lg z-50 hidden">
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <script>
+        // ===== 数据层 =====
+        const STORAGE_KEY = 'fitquest_data';
+        
+        // 应用数据状态
+        let appData = {
+            nickname: '',
+            class: '',
+            goal: '',
+            level: 1,
+            exp: 0,
+            streak: 0,
+            isFirstTime: true,
+            lastCheckin: '',
+            checkinLogs: []
+        };
+
+        // 微运动预设库
+        const microWorkouts = [
+            [
+                { name: '深蹲', count: 20 },
+                { name: '开合跳', count: 15 },
+                { name: '俯卧撑', count: 10 },
+                { name: '平板支撑', count: '30秒' }
+            ],
+            [
+                { name: '高抬腿', count: 20 },
+                { name: '波比跳', count: 8 },
+                { name: '登山跑', count: 15 },
+                { name: '静态深蹲', count: '30秒' }
+            ],
+            [
+                { name: '弓步蹲', count: 10 }, 
+                { name: '仰卧起坐', count: 15 },
+                { name: '俄罗斯转体', count: 20 },
+                { name: '侧平板', count: '20秒' }
+            ],
+            [
+                { name: '跳跃深蹲', count: 15 },
+                { name: '蜘蛛爬', count: 10 },
+                { name: '臀桥', count: 15 },
+                { name: '深呼吸', count: '30秒' }
+            ]
+        ];
+
+        // 职业配置
+        const classConfig = {
+            warrior: { emoji: '⚔️', name: '战士', bonus: '力量训练' },
+            ranger: { emoji: '🏹', name: '游侠', bonus: '跑步有氧' },
+            mage: { emoji: '🔮', name: '法师', bonus: '瑜伽拉伸' },
+            paladin: { emoji: '🛡️', name: '圣骑士', bonus: '无加成' }
+        };
+
+        // ===== 工具函数 =====
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                appData = { ...appData, ...JSON.parse(saved) };
+                appData.isFirstTime = false;
+                return true;
+            }
+            return false;
+        }
+
+        function showToast(message, duration = 2000) {
+            const toast = document.getElementById('toast');
+            const messageEl = document.getElementById('toast-message');
+            messageEl.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, duration);
+        }
+
+        function calculateExpRequired(level) {
+            return level * 80 + 50;
+        }
+
+        function updateStreak() {
+            const today = new Date().toDateString();
+            const yesterday = new Date(Date.now() - 86400000).toDateString();
+            
+            if (appData.checkinLogs.length === 0) {
+                appData.streak = 0;
+                return;
+            }
+            
+            const lastCheckin = appData.checkinLogs[appData.checkinLogs.length - 1];
+            const lastCheckinDate = new Date(lastCheckin.date).toDateString();
+            
+            if (lastCheckinDate === yesterday) {
+                appData.streak += 1;
+            } else if (lastCheckinDate !== today) {
+                appData.streak = 0;
+            }
+        }
+
+        function checkLevelUp() {
+            let expRequired = calculateExpRequired(appData.level);
+            let leveledUp = false;
+            
+            while (appData.exp >= expRequired) {
+                appData.exp -= expRequired;
+                appData.level += 1;
+                leveledUp = true;
+                expRequired = calculateExpRequired(appData.level);
+            }
+            
+            return leveledUp;
+        }
+
+        function showConfetti() {
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * window.innerWidth + 'px';
+                confetti.style.backgroundColor = ['#059669', '#D97706', '#0EA5E9', '#E11D48', '#7C3AED'][Math.floor(Math.random() * 5)];
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => {
+                    confetti.remove();
+                }, 3000);
+            }
+        }
+
+        function formatDate(date) {
+            return new Date(date).toLocaleDateString('zh-CN', { 
+                month: 'short', 
+                day: 'numeric' 
+            });
+        }
+
+        // ===== UI渲染 =====
+        function renderHomePage() {
+            // 角色信息
+            const characterCard = document.querySelector('#page-home .bg-white');
+            if (!characterCard) return;
+            
+            const classInfo = classConfig[appData.class];
+            const expRequired = calculateExpRequired(appData.level);
+            const expPercentage = (appData.exp / expRequired) * 100;
+            
+            characterCard.querySelector('.text-2xl').textContent = classInfo.emoji;
+            characterCard.querySelector('.font-bold').textContent = appData.nickname;
+            characterCard.querySelector('.text-sm').textContent = `${appData.goal}修行者`;
+            characterCard.querySelector('.text-xl.font-bold').textContent = `Lv.${appData.level}`;
+            
+            const streakElement = characterCard.querySelector('.text-sm.text-gray-600');
+            streakElement.innerHTML = `🔥×${appData.streak}天`;
+            
+            characterCard.querySelector('.text-right + .mb-2 .text-sm').textContent = `${appData.exp}/${expRequired}`;
+            characterCard.querySelector('.bg-gradient-to-r').style.width = `${expPercentage}%`;
+
+            // 本周打卡概览
+            const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+            const today = new Date().getDay();
+            const weekContainers = document.querySelectorAll('#page-home .flex.justify-between .text-center');
+            
+            weekContainers.forEach((container, index) => {
+                const dayIndex = (index + 1) % 7; // 调整为周一开始
+                const circle = container.querySelector('.w-8.h-8');
+                const date = new Date();
+                date.setDate(date.getDate() - today + dayIndex);
+                const dateStr = date.toDateString();
+                
+                // 检查是否有打卡记录
+                const hasCheckin = appData.checkinLogs.some(log => 
+                    new Date(log.date).toDateString() === dateStr
+                );
+                
+                if (hasCheckin) {
+                    circle.className = 'w-8 h-8 bg-primary-green rounded-full mb-1 flex items-center justify-center text-xs text-white';
+                    circle.innerHTML = '✓';
+                } else if (dayIndex === today) {
+                    circle.className = 'w-8 h-8 border-2 border-primary-green rounded-full mb-1 flex items-center justify-center text-xs pulse-border';
+                    circle.innerHTML = '';
+                } else if (dayIndex < today) {
+                    circle.className = 'w-8 h-8 border-2 border-gray-300 rounded-full mb-1 flex items-center justify-center text-xs';
+                    circle.innerHTML = '✗';
+                } else {
+                    circle.className = 'w-8 h-8 border-2 border-gray-300 rounded-full mb-1 flex items-center justify-center text-xs';
+                    circle.innerHTML = '';
+                }
+                
+                container.querySelector('.text-xs:last-child').textContent = weekDays[dayIndex];
+            });
+
+            // 检查今日是否已打卡
+            const todayStr = new Date().toDateString();
+            const hasTodayCheckin = appData.checkinLogs.some(log => 
+                new Date(log.date).toDateString() === todayStr
+            );
+            
+            const checkinBtn = document.getElementById('checkin-btn');
+            if (hasTodayCheckin) {
+                checkinBtn.className = 'w-full bg-gray-400 text-white py-6 rounded-2xl text-xl font-bold scale-active shadow-md';
+                checkinBtn.textContent = '今日冒险已完成 ✓';
+                checkinBtn.disabled = true;
+            } else {
+                checkinBtn.className = 'w-full bg-gradient-to-r from-primary-green to-primary-gold text-white py-6 rounded-2xl text-xl font-bold scale-active shadow-md pulse-border';
+                checkinBtn.textContent = '开始今日冒险 ⚡';
+                checkinBtn.disabled = false;
+            }
+        }
+
+        function switchPage(pageName) {
+            // Hide all pages
+            document.querySelectorAll('[id^="page-"]').forEach(page => {
+                page.classList.add('hidden');
+            });
+            
+            // Show selected page
+            document.getElementById(`page-${pageName}`).classList.remove('hidden');
+            
+            // Update tab active state
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-primary-green');
+                btn.classList.add('text-gray-400');
+            });
+            
+            document.querySelector(`[data-tab="${pageName}"]`).classList.remove('text-gray-400');
+            document.querySelector(`[data-tab="${pageName}"]`).classList.add('text-primary-green');
+        }
+
+        // ===== 事件绑定 =====
+        document.addEventListener('DOMContentLoaded', () => {
+            // 标签页切换
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const pageName = btn.getAttribute('data-tab');
+                    switchPage(pageName);
+                });
+            });
+
+            // 新手引导流程
+            let currentStep = 1;
+            
+            // Step 1: 欢迎页面
+            document.getElementById('start-btn').addEventListener('click', () => {
+                document.getElementById('onboarding-step1').classList.add('hidden');
+                document.getElementById('onboarding-step2').classList.remove('hidden');
+                currentStep = 2;
+            });
+
+            // Step 2: 昵称输入
+            const nicknameInput = document.getElementById('nickname-input');
+            const nicknameBtn = document.getElementById('nickname-btn');
+            const nicknameHint = document.getElementById('nickname-hint');
+            
+            nicknameInput.addEventListener('input', () => {
+                const nickname = nicknameInput.value.trim();
+                const isValid = nickname.length >= 2 && nickname.length <= 8;
+                
+                if (isValid) {
+                    nicknameBtn.className = 'w-full bg-gradient-to-r from-primary-green to-primary-gold text-white px-6 py-4 rounded-2xl text-lg font-semibold scale-active';
+                    nicknameBtn.disabled = false;
+                    nicknameHint.classList.add('hidden');
+                } else {
+                    nicknameBtn.className = 'w-full bg-gray-300 text-white px-6 py-4 rounded-2xl text-lg font-semibold cursor-not-allowed';
+                    nicknameBtn.disabled = true;
+                    nicknameHint.classList.remove('hidden');
+                }
+            });
+
+            nicknameBtn.addEventListener('click', () => {
+                appData.nickname = nicknameInput.value.trim();
+                document.getElementById('onboarding-step2').classList.add('hidden');
+                document.getElementById('onboarding-step3').classList.remove('hidden');
+                currentStep = 3;
+            });
+
+            // Step 3: 职业选择
+            let selectedClass = '';
+            document.querySelectorAll('.class-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    document.querySelectorAll('.class-card').forEach(c => {
+                        c.classList.remove('border-primary-green', 'bg-green-50');
+                        c.classList.add('border-gray-200');
+                    });
+                    card.classList.remove('border-gray-200');
+                    card.classList.add('border-primary-green', 'bg-green-50');
+                    selectedClass = card.getAttribute('data-class');
+                    
+                    const classBtn = document.getElementById('class-btn');
+                    classBtn.className = 'w-full bg-gradient-to-r from-primary-green to-primary-gold text-white px-6 py-4 rounded-2xl text-lg font-semibold scale-active';
+                    classBtn.disabled = false;
+                });
+            });
+
+            document.getElementById('class-btn').addEventListener('click', () => {
+                appData.class = selectedClass;
+                document.getElementById('onboarding-step3').classList.add('hidden');
+                document.getElementById('onboarding-step4').classList.remove('hidden');
+                currentStep = 4;
+            });
+
+            // Step 4: 目标选择
+            let selectedGoal = '';
+            document.querySelectorAll('.goal-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    document.querySelectorAll('.goal-option').forEach(o => {
+                        o.classList.remove('border-primary-green', 'bg-green-50');
+                        o.classList.add('border-gray-200');
+                    });
+                    option.classList.remove('border-gray-200');
+                    option.classList.add('border-primary-green', 'bg-green-50');
+                    selectedGoal = option.textContent.trim();
+                    
+                    const goalBtn = document.getElementById('goal-btn');
+                    goalBtn.className = 'w-full bg-gradient-to-r from-primary-green to-primary-gold text-white px-6 py-4 rounded-2xl text-lg font-semibold scale-active';
+                    goalBtn.disabled = false;
+                });
+            });
+
+            document.getElementById('goal-btn').addEventListener('click', () => {
+                appData.goal = selectedGoal;
+                saveData();
+                document.getElementById('onboarding').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                renderHomePage();
+            });
+
+            // 打卡模态框相关事件
+            document.getElementById('checkin-btn').addEventListener('click', () => {
+                document.getElementById('checkin-modal').classList.remove('hidden');
+                document.getElementById('checkin-step1').classList.remove('hidden');
+            });
+
+            document.getElementById('close-modal').addEventListener('click', () => {
+                closeModal();
+            });
+
+            function closeModal() {
+                document.getElementById('checkin-modal').classList.add('hidden');
+                // 重置模态框状态
+                document.getElementById('checkin-step1').classList.add('hidden');
+                document.getElementById('micro-workout').classList.add('hidden');
+                document.getElementById('formal-workout').classList.add('hidden');
+                document.getElementById('settlement').classList.add('hidden');
+                document.getElementById('checkin-step1').classList.remove('hidden');
+            }
+
+            // 微运动模式
+            document.getElementById('mode-micro').addEventListener('click', () => {
+                document.getElementById('checkin-step1').classList.add('hidden');
+                document.getElementById('micro-workout').classList.remove('hidden');
+                document.getElementById('micro-step2').classList.remove('hidden');
+                
+                // 随机选择一组动作
+                const selectedWorkout = microWorkouts[Math.floor(Math.random() * microWorkouts.length)];
+                const exerciseList = document.getElementById('exercise-list');
+                exerciseList.innerHTML = selectedWorkout.map((exercise, index) => 
+                    `<div class="p-4 bg-gray-50 rounded-lg mb-2">
+                        <div class="flex justify-between items-center">
+                            <span>${index + 1}. ${exercise.name}</span>
+                            <span class="font-bold text-primary-green">${exercise.count}</span>
+                        </div>
+                    </div>`
+                ).join('');
+            });
+
+            // 正式训练模式
+            document.getElementById('mode-formal').addEventListener('click', () => {
+                document.getElementById('checkin-step1').classList.add('hidden');
+                document.getElementById('formal-workout').classList.remove('hidden');
+            });
+
+            // 返回模式选择
+            document.getElementById('back-to-mode').addEventListener('click', () => {
+                document.getElementById('micro-step2').classList.add('hidden');
+                document.getElementById('micro-step3').classList.add('hidden');
+                document.getElementById('micro-workout').classList.add('hidden');
+                document.getElementById('formal-workout').classList.add('hidden');
+                document.getElementById('checkin-step1').classList.remove('hidden');
+            });
+
+            document.getElementById('back-to-mode2').addEventListener('click', () => {
+                document.getElementById('formal-workout').classList.add('hidden');
+                document.getElementById('checkin-step1').classList.remove('hidden');
+            });
+
+            // 微运动计时器
+            let timerSeconds = 300;
+            let timerInterval;
+            let currentExerciseIndex = 0;
+            let currentWorkout = [];
+
+            document.getElementById('start-timer').addEventListener('click', () => {
+                currentWorkout = microWorkouts[Math.floor(Math.random() * microWorkouts.length)];
+                document.getElementById('micro-step2').classList.add('hidden');
+                document.getElementById('micro-step3').classList.remove('hidden');
+                
+                timerSeconds = 300;
+                currentExerciseIndex = 0;
+                updateTimerDisplay();
+                startWorkoutTimer();
+            });
+
+            function startWorkoutTimer() {
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    currentExerciseIndex = Math.floor((300 - timerSeconds) / 75);
+                    updateTimerDisplay();
+                    
+                    if (timerSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        completeMicroWorkout();
+                    }
+                }, 1000);
+            }
+
+            function updateTimerDisplay() {
+                const minutes = Math.floor(timerSeconds / 60);
+                const seconds = timerSeconds % 60;
+                document.getElementById('timer-display').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (currentExerciseIndex < currentWorkout.length) {
+                    document.getElementById('current-exercise').textContent = currentWorkout[currentExerciseIndex].name;
+                }
+            }
+
+            document.getElementById('finish-micro').addEventListener('click', () => {
+                clearInterval(timerInterval);
+                completeMicroWorkout();
+            });
+
+            function completeMicroWorkout() {
+                // 计算奖励
+                const baseExp = 20;
+                const streakBonus = appData.streak * 5;
+                const classBonus = calculateClassBonus('微运动');
+                const totalExp = baseExp + streakBonus + classBonus;
+                
+                // 更新数据
+                appData.exp += totalExp;
+                appData.checkinLogs.push({
+                    date: new Date().toISOString(),
+                    type: '微运动',
+                    duration: 5,
+                    exp: totalExp
+                });
+                
+                updateStreak();
+                const leveledUp = checkLevelUp();
+                saveData();
+                
+                showSettlement(baseExp, streakBonus, classBonus, totalExp, leveledUp);
+            }
+
+            // 正式训练
+            document.querySelectorAll('.sport-type').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.sport-type').forEach(b => {
+                        b.classList.remove('border-primary-green', 'bg-green-50');
+                    });
+                    btn.classList.add('border-primary-green', 'bg-green-50');
+                    selectedSportType = btn.getAttribute('data-sport');
+                });
+            });
+
+            let selectedSportType = '';
+            const durationSlider = document.getElementById('duration-slider');
+            const durationValue = document.getElementById('duration-value');
+            
+            durationSlider.addEventListener('input', () => {
+                durationValue.textContent = durationSlider.value;
+            });
+
+            document.getElementById('complete-formal').addEventListener('click', () => {
+                if (!selectedSportType) {
+                    showToast('请选择运动类型');
+                    return;
+                }
+                
+                const duration = parseInt(durationSlider.value);
+                const notes = document.getElementById('workout-notes').value;
+                
+                // 计算奖励
+                const baseExp = Math.floor(duration / 15) * 30;
+                const streakBonus = appData.streak * 5;
+                const classBonus = calculateClassBonus(selectedSportType);
+                const totalExp = baseExp + streakBonus + classBonus;
+                
+                // 更新数据
+                appData.exp += totalExp;
+                appData.checkinLogs.push({
+                    date: new Date().toISOString(),
+                    type: selectedSportType,
+                    duration: duration,
+                    notes: notes,
+                    exp: totalExp
+                });
+                
+                updateStreak();
+                const leveledUp = checkLevelUp();
+                saveData();
+                
+                showSettlement(baseExp, streakBonus, classBonus, totalExp, leveledUp);
+            });
+
+            function calculateClassBonus(sportType) {
+                const classBonusMap = {
+                    'warrior': ['力量', '其他'],
+                    'ranger': ['跑步', '骑行'],
+                    'mage': ['瑜伽', '其他']
+                };
+                
+                if (classBonusMap[appData.class] && classBonusMap[appData.class].includes(sportType)) {
+                    return 20; // 职业加成固定20 EXP
+                }
+                return 0;
+            }
+
+            function showSettlement(baseExp, streakBonus, classBonus, totalExp, leveledUp) {
+                document.getElementById('micro-workout').classList.add('hidden');
+                document.getElementById('formal-workout').classList.add('hidden');
+                document.getElementById('settlement').classList.remove('hidden');
+                
+                document.getElementById('base-exp').textContent = baseExp;
+                document.getElementById('streak-bonus').textContent = streakBonus;
+                document.getElementById('class-bonus').textContent = classBonus;
+                document.getElementById('total-exp').textContent = totalExp;
+                
+                if (leveledUp) {
+                    showConfetti();
+                    showToast(`等级提升！Lv.${appData.level - 1} → Lv.${appData.level}`, 3000);
+                }
+            }
+
+            document.getElementById('claim-chest').addEventListener('click', () => {
+                showToast('宝箱系统即将开放');
+            });
+
+            document.getElementById('close-settlement').addEventListener('click', () => {
+                closeModal();
+                renderHomePage();
+            });
+
+            // 点击模态框外部关闭
+            document.getElementById('checkin-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'checkin-modal') {
+                    closeModal();
+                }
+            });
+        });
+
+        // ===== 初始化 =====
+        function initialize() {
+            setTimeout(() => {
+                document.getElementById('loading').classList.add('hidden');
+                
+                if (!loadData()) {
+                    // 第一次使用，显示新手引导
+                    document.getElementById('onboarding').classList.remove('hidden');
+                } else {
+                    // 已有数据，显示主界面
+                    document.getElementById('main-app').classList.remove('hidden');
+                    renderHomePage();
+                }
+            }, 500);
+        }
+
+        // 启动应用
+        initialize();
+    </script>
+</body>
+</html>
